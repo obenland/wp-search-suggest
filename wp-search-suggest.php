@@ -33,8 +33,8 @@ add_action( 'init', 'wpss_init', 9 );
 /**
  * Passes the script its settings.
  *
- * Runs once the main query is set up, the earliest point at which multilingual
- * plugins know the language of every page.
+ * Multilingual plugins don't know the language of every page on `init` yet, and
+ * widget previews never get to `wp`.
  *
  * @since 9
  */
@@ -63,7 +63,7 @@ function wpss_localize_script() {
 
 	wp_localize_script( 'wp-search-suggest', 'wpss_options', $options );
 }
-add_action( 'wp', 'wpss_localize_script' );
+add_action( 'wp_enqueue_scripts', 'wpss_localize_script' );
 
 /**
  * Enqueues the script and style.
@@ -155,12 +155,15 @@ function wpss_get_suggestions( $request ) {
 		 */
 		$results = apply_filters( 'wpss_search_results', $titles, $query );
 
+		// The filter may have added markup, such as an icon, to a title.
+		$titles = array_map( 'wp_strip_all_tags', $titles );
+
 		foreach ( $results as $title ) {
 			if ( '' === trim( $title ) ) {
 				continue;
 			}
 
-			$index = array_search( $title, $titles, true );
+			$index = array_search( wp_strip_all_tags( $title ), $titles, true );
 			$url   = '';
 
 			if ( false !== $index ) {

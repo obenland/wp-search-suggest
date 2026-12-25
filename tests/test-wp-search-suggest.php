@@ -77,6 +77,18 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Widget previews print the script without running the main query.
+	 */
+	public function test_script_has_settings_without_a_main_query() {
+		wp_deregister_script( 'wp-search-suggest' );
+		wpss_init();
+		do_action( 'wp_enqueue_scripts' );
+
+		$this->assertTrue( wp_script_is( 'wp-search-suggest', 'enqueued' ) );
+		$this->assertArrayHasKey( 'url', $this->get_localised_wpss_options() );
+	}
+
+	/**
 	 * `wpss_init` registers both assets with the version from the plugin header.
 	 *
 	 * Pinning this contract guarantees that a release that bumps the `Version:`

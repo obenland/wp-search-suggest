@@ -110,6 +110,33 @@ class Test_REST_Suggestions extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Titles keep their URL when a filter puts an icon in front of them.
+	 *
+	 * @covers ::wpss_get_suggestions
+	 */
+	public function test_results_filter_can_add_markup_to_titles(): void {
+		$post_id = self::factory()->post->create( array( 'post_title' => 'Decorated' ) );
+
+		$callback = static function ( array $titles ): array {
+			return array( '<span class="icon"></span> ' . $titles[0] );
+		};
+
+		add_filter( 'wpss_search_results', $callback );
+		$suggestions = $this->request_suggestions( 'decorated' );
+		remove_filter( 'wpss_search_results', $callback );
+
+		$this->assertSame(
+			array(
+				array(
+					'title' => '<span class="icon"></span> Decorated',
+					'url'   => get_permalink( $post_id ),
+				),
+			),
+			$suggestions
+		);
+	}
+
+	/**
 	 * A filter can replace the query arguments with a query string.
 	 *
 	 * @covers ::wpss_get_suggestions
