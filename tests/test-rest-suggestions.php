@@ -48,30 +48,12 @@ class Test_REST_Suggestions extends WP_UnitTestCase {
 
 		$this->assertSame(
 			array(
-				'suggestions' => array(
-					array(
-						'title' => $title,
-						'url'   => get_permalink( $page_id ),
-					),
+				array(
+					'title' => $title,
+					'url'   => get_permalink( $page_id ),
 				),
-				'message'     => '1 suggestion available. Use the up and down arrow keys to choose.',
 			),
 			$this->request_suggestions( 'jerry' )
-		);
-	}
-
-	/**
-	 * A search without matches returns an empty list and says so.
-	 *
-	 * @covers ::wpss_get_suggestions
-	 */
-	public function test_reports_when_nothing_matches(): void {
-		$this->assertSame(
-			array(
-				'suggestions' => array(),
-				'message'     => 'No suggestions found.',
-			),
-			$this->request_suggestions( 'nosuchtitle' )
 		);
 	}
 
@@ -85,7 +67,7 @@ class Test_REST_Suggestions extends WP_UnitTestCase {
 
 		$this->assertSameSets(
 			array_map( 'get_permalink', $post_ids ),
-			wp_list_pluck( $this->request_suggestions( 'twins' )['suggestions'], 'url' )
+			wp_list_pluck( $this->request_suggestions( 'twins' ), 'url' )
 		);
 	}
 
@@ -105,7 +87,7 @@ class Test_REST_Suggestions extends WP_UnitTestCase {
 		};
 
 		add_filter( 'wpss_search_results', $callback );
-		$suggestions = $this->request_suggestions( 'filtered' )['suggestions'];
+		$suggestions = $this->request_suggestions( 'filtered' );
 		remove_filter( 'wpss_search_results', $callback );
 
 		$this->assertSame(
@@ -146,7 +128,7 @@ class Test_REST_Suggestions extends WP_UnitTestCase {
 		};
 
 		add_filter( 'wpss_search_query_args', $callback, 10, 2 );
-		$suggestions = $this->request_suggestions( 'narrowed' )['suggestions'];
+		$suggestions = $this->request_suggestions( 'narrowed' );
 		remove_filter( 'wpss_search_query_args', $callback );
 
 		$this->assertSame( array( get_permalink( $page_id ) ), wp_list_pluck( $suggestions, 'url' ) );
@@ -156,7 +138,7 @@ class Test_REST_Suggestions extends WP_UnitTestCase {
 	 * Requests suggestions through the REST API.
 	 *
 	 * @param string $search Search term.
-	 * @return array Response data.
+	 * @return array[] Suggestions.
 	 */
 	private function request_suggestions( string $search ): array {
 		$request = new \WP_REST_Request( 'GET', '/wp-search-suggest/v1/suggestions' );

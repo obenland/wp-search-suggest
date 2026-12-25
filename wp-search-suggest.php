@@ -26,18 +26,41 @@ function wpss_init() {
 	$suffix      = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '.dev' : '';
 
 	wp_register_script( 'wp-search-suggest', plugins_url( "js/wpss-search-suggest$suffix.js", __FILE__ ), array(), $plugin_data['Version'], true );
+	wp_register_style( 'wp-search-suggest', plugins_url( "css/wpss-search-suggest$suffix.css", __FILE__ ), array(), $plugin_data['Version'] );
+}
+add_action( 'init', 'wpss_init', 9 );
+
+/**
+ * Passes the script its settings.
+ *
+ * Runs once the main query is set up, the earliest point at which multilingual
+ * plugins know the language of every page.
+ *
+ * @since 9
+ */
+function wpss_localize_script() {
+	$url = rest_url( 'wp-search-suggest/v1/suggestions' );
+
+	// Both WPML and Polylang answer this filter.
+	$lang = apply_filters( 'wpml_current_language', null );
+
+	if ( $lang ) {
+		$url = add_query_arg( 'lang', $lang, $url );
+	}
+
 	wp_localize_script(
 		'wp-search-suggest',
 		'wpss_options',
 		array(
-			'url'   => rest_url( 'wp-search-suggest/v1/suggestions' ),
+			'url'   => $url,
 			'label' => __( 'Search suggestions', 'wp-search-suggest' ),
+			/* translators: %s: Number of suggestions. */
+			'found' => __( 'Suggestions available: %s. Use the up and down arrow keys to choose.', 'wp-search-suggest' ),
+			'none'  => __( 'No suggestions found.', 'wp-search-suggest' ),
 		)
 	);
-
-	wp_register_style( 'wp-search-suggest', plugins_url( "css/wpss-search-suggest$suffix.css", __FILE__ ), array(), $plugin_data['Version'] );
 }
-add_action( 'init', 'wpss_init', 9 );
+add_action( 'wp', 'wpss_localize_script' );
 
 /**
  * Enqueues the script and style.
@@ -66,6 +89,9 @@ function wpss_register_route() {
 					'type'     => 'string',
 					'required' => true,
 				),
+				'lang'   => array(
+					'type' => 'string',
+				),
 			),
 		)
 	);
@@ -77,13 +103,8 @@ add_action( 'rest_api_init', 'wpss_register_route' );
  *
  * @since 9
  *
- * @param WP_REST_Request $request Request with a `search` parameter.
- * @return array {
- *     Response data.
- *
- *     @type array[] $suggestions List of suggestions, each with an HTML `title` and a `url`.
- *     @type string  $message     Number of suggestions, worded for screen readers.
- * }
+ * @param WP_REST_Request $request Request with a `search` and an optional `lang` parameter.
+ * @return array[] List of suggestions, each with an HTML `title` and a `url`.
  */
 function wpss_get_suggestions( $request ) {
 	$s = trim( $request['search'] );
@@ -104,6 +125,15 @@ function wpss_get_suggestions( $request ) {
 		),
 		$s
 	);
+
+	// In REST requests, Polylang only limits queries that name a language. WPML takes it from the URL by itself.
+	if ( $request['lang'] && function_exists( 'pll_is_translated_post_type' ) ) {
+		$query_args = wp_parse_args( $query_args );
+
+		if ( empty( $query_args['post_type'] ) || pll_is_translated_post_type( $query_args['post_type'] ) ) {
+			$query_args += array( 'lang' => $request['lang'] );
+		}
+	}
 
 	$query       = new WP_Query( $query_args );
 	$titles      = wp_list_pluck( $query->posts, 'post_title' );
@@ -144,17 +174,5 @@ function wpss_get_suggestions( $request ) {
 		}
 	}
 
-	$count = count( $suggestions );
-
-	if ( $count ) {
-		/* translators: %s: Number of suggestions. */
-		$message = sprintf( _n( '%s suggestion available. Use the up and down arrow keys to choose.', '%s suggestions available. Use the up and down arrow keys to choose.', $count, 'wp-search-suggest' ), number_format_i18n( $count ) );
-	} else {
-		$message = __( 'No suggestions found.', 'wp-search-suggest' );
-	}
-
-	return array(
-		'suggestions' => $suggestions,
-		'message'     => $message,
-	);
+	return $suggestions;
 }

@@ -86,14 +86,13 @@
 			const isRtl = getComputedStyle( input ).direction === 'rtl';
 
 			list.dir = isRtl ? 'rtl' : 'ltr';
-			list.style.top = '0';
-			list.style.left = '0';
 			list.style.maxWidth = ( isRtl ? field.right : document.documentElement.clientWidth - field.left ) + 'px';
 
-			// Measured from its own origin, so it lands right whichever ancestor the theme positions.
-			const origin = list.getBoundingClientRect();
-			list.style.top = field.bottom - origin.top + 'px';
-			list.style.left = ( isRtl ? field.right - origin.width : field.left ) - origin.left + 'px';
+			// Moved by the remaining distance, so it lands right whichever ancestor the theme positions.
+			const current = list.getBoundingClientRect();
+			const left = isRtl ? field.right - current.width : field.left;
+			list.style.top = parseFloat( list.style.top ) + field.bottom - current.top + 'px';
+			list.style.left = parseFloat( list.style.left ) + left - current.left + 'px';
 		}
 
 		/**
@@ -110,12 +109,12 @@
 		/**
 		 * Shows the suggestions for a search term.
 		 *
-		 * @param {string} term Search term.
-		 * @param {Object} data Response from the REST API.
+		 * @param {string} term    Search term.
+		 * @param {Array}  results Suggestions from the REST API.
 		 */
-		function show( term, data ) {
-			suggestions = data.suggestions;
-			status.textContent = data.message;
+		function show( term, results ) {
+			suggestions = results;
+			status.textContent = results.length ? wpss_options.found.replace( '%s', results.length ) : wpss_options.none;
 
 			if ( ! suggestions.length ) {
 				close();
@@ -146,6 +145,9 @@
 		async function suggest() {
 			const term = input.value.trim();
 
+			clearTimeout( timeout );
+			request?.abort();
+
 			if ( cache.has( term ) ) {
 				show( term, cache.get( term ) );
 				return;
@@ -162,8 +164,13 @@
 					throw new Error( response.statusText );
 				}
 
-				cache.set( term, await response.json() );
-				show( term, cache.get( term ) );
+				const results = await response.json();
+				cache.set( term, results );
+
+				// Safari can still finish reading a response after its request was aborted.
+				if ( ! signal.aborted ) {
+					show( term, results );
+				}
 			} catch {
 				// Searching still works without suggestions. An aborted request must not close a newer list.
 				if ( ! signal.aborted ) {
@@ -193,6 +200,8 @@
 		list.id = 'wpss-suggestions-' + index;
 		list.className = 'ac_results';
 		list.style.display = 'none';
+		list.style.top = '0';
+		list.style.left = '0';
 		list.setAttribute( 'role', 'listbox' );
 		list.setAttribute( 'aria-label', wpss_options.label );
 		document.body.append( list );

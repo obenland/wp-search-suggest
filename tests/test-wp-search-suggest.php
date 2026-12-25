@@ -31,16 +31,43 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * `wpss_init` localises the REST route's URL and nothing that expires, since
-	 * the page can be served from a cache.
+	 * The script's settings hold nothing that expires, since the page can be
+	 * served from a cache.
 	 */
-	public function test_init_localises_rest_url_without_nonce() {
+	public function test_localised_options_contain_no_nonce() {
+		wp_deregister_script( 'wp-search-suggest' );
 		wpss_init();
+		wpss_localize_script();
 
-		$options = $this->get_localised_wpss_options();
+		$this->assertSame(
+			array(
+				'url'   => rest_url( 'wp-search-suggest/v1/suggestions' ),
+				'label' => 'Search suggestions',
+				'found' => 'Suggestions available: %s. Use the up and down arrow keys to choose.',
+				'none'  => 'No suggestions found.',
+			),
+			$this->get_localised_wpss_options()
+		);
+	}
 
-		$this->assertSame( array( 'url', 'label' ), array_keys( $options ) );
-		$this->assertSame( rest_url( 'wp-search-suggest/v1/suggestions' ), $options['url'] );
+	/**
+	 * The page's language, as Polylang and WPML report it, is part of the URL.
+	 */
+	public function test_localised_url_names_the_language_of_the_page() {
+		$callback = static function () {
+			return 'de';
+		};
+
+		add_filter( 'wpml_current_language', $callback );
+		wp_deregister_script( 'wp-search-suggest' );
+		wpss_init();
+		wpss_localize_script();
+		remove_filter( 'wpml_current_language', $callback );
+
+		$this->assertSame(
+			add_query_arg( 'lang', 'de', rest_url( 'wp-search-suggest/v1/suggestions' ) ),
+			$this->get_localised_wpss_options()['url']
+		);
 	}
 
 	/**
@@ -98,12 +125,6 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 	 * JSON object literal, and returns the decoded array — robust against
 	 * future WordPress changes to whitespace or property ordering inside the
 	 * assignment.
-	 *
-	 * Note: `wp_localize_script` *appends* to the data extra, so when the
-	 * `init` hook has already fired before a test calls `wpss_init()`, the
-	 * data string contains two `var wpss_options = {...};` statements with
-	 * identical payloads. The regex below is intentionally non-greedy so it
-	 * captures only the first object instead of spanning across both.
 	 *
 	 * @return array Decoded wpss_options payload.
 	 */

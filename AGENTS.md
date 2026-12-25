@@ -37,20 +37,20 @@ CI matrix: PHP 7.4 + 8.4 against WP latest, both single-site and multisite, on e
 **Single-file plugin.** All PHP lives in `wp-search-suggest.php` — no classes, no autoloading.
 
 **Request flow:**
-1. `wpss_init` (priority 9 on `init`) registers the script + style and calls `wp_localize_script` to expose `wpss_options` (the REST URL and the list's label) to the front end.
+1. `wpss_init` (priority 9 on `init`) registers the script + style. `wpss_localize_script` (on `wp`, when multilingual plugins know the page's language) exposes `wpss_options` to the front end: the REST URL, with a `lang` parameter on Polylang and WPML sites, and the translated texts.
 2. `wpss_enqueue_scripts` (on `wp_enqueue_scripts`) actually enqueues them on the front end.
 3. The frontend JS (`js/wpss-search-suggest.dev.js`) turns every search field into an ARIA combobox and requests `wp-search-suggest/v1/suggestions?search=…` once typing pauses.
 4. On selection, the JS goes to the suggestion's `url`; a suggestion without one is submitted as a search. When a request fails, the list stays closed and the search form works as usual.
 
-**One REST route.** `wpss_get_suggestions()` runs `WP_Query` against the typed string and returns `suggestions` (each an HTML `title` and a `url`) plus a translated `message` for screen readers. It's a route of its own instead of core's `/wp/v2/search` because `wpss_search_query_args` and `wpss_search_results` (public extension points, see `README.md`) work on a `WP_Query` and a plain list of titles. Titles are matched back to the found posts after the second filter.
+**One REST route.** `wpss_get_suggestions()` runs `WP_Query` against the typed string and returns a list of suggestions, each with an HTML `title` and a `url`. The request carries no nonce, so WordPress treats everyone as logged out. It's a route of its own instead of core's `/wp/v2/search` because `wpss_search_query_args` and `wpss_search_results` (public extension points, see `README.md`) work on a `WP_Query` and a plain list of titles. Titles are matched back to the found posts after the second filter.
 
 **Public surface.** Besides the two filters, themes rely on the `wp-search-suggest` script and style handles and on the `ac_results`, `ac_over` and `ac_match` classes.
 
 **Asset variants.** Both `js/` and `css/` ship a production file (`wpss-search-suggest.js` / `.css`) and a `.dev.*` counterpart. `wpss_init` picks the `.dev` variant when `SCRIPT_DEBUG` is true. Asset versions are read from the plugin header via `get_file_data( __FILE__, ... 'Version' ... )` — bumping the `Version:` header in `wp-search-suggest.php` is what busts cached assets.
 
 **Tests.** Two suites under `tests/`:
-- `test-rest-suggestions.php` covers the REST route: which posts are suggested, same-title posts, the empty result, and both filters.
-- `test-wp-search-suggest.php` covers the registration helpers (`wpss_init` script + style + `wpss_options` localisation, SCRIPT_DEBUG-driven asset suffix, `wpss_enqueue_scripts`).
+- `test-rest-suggestions.php` covers the REST route: which posts are suggested, same-title posts, and both filters.
+- `test-wp-search-suggest.php` covers the registration helpers (`wpss_init` script + style, `wpss_options` localisation including the page's language, SCRIPT_DEBUG-driven asset suffix, `wpss_enqueue_scripts`).
 
 `tests/bootstrap.php` is wp-env-aware: it loads the plugin on `muplugins_loaded` against the WP test suite that wp-env mounts inside the `tests-cli` container.
 
