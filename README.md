@@ -4,7 +4,7 @@ Tags: search, autocomplete, suggestions
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=TLX9TH5XRURBA
 Requires at least: 4.7
 Tested up to: 7.2
-Stable tag: 8
+Stable tag: 9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 

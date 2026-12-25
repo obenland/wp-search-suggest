@@ -50,7 +50,7 @@ CI matrix: PHP 7.4 + 8.4 against WP latest, both single-site and multisite, on e
 
 **Tests.** Two suites under `tests/`:
 - `test-rest-suggestions.php` covers the REST route: which posts are suggested, same-title posts, and both filters.
-- `test-wp-search-suggest.php` covers the registration helpers (`wpss_init` script + style, `wpss_options` localisation including the page's language, SCRIPT_DEBUG-driven asset suffix, `wpss_enqueue_scripts`).
+- `test-wp-search-suggest.php` covers the registration helpers (`wpss_init` script + style, `wpss_options` localization including the page's language, SCRIPT_DEBUG-driven asset suffix, `wpss_enqueue_scripts`).
 
 `tests/bootstrap.php` is wp-env-aware: it loads the plugin on `muplugins_loaded` against the WP test suite that wp-env mounts inside the `tests-cli` container.
 
