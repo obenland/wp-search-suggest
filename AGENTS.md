@@ -40,7 +40,7 @@ vendor/bin/phpcs --standard=WordPress --extensions=php --ignore="node_modules,ve
 
 `composer lint` and `composer lint:fix` fail without these arguments, because there is no ruleset file.
 
-CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and multisite. Both jobs are required on `trunk`. Don’t add `paths:` filters under `pull_request` in `phpunit.yml`: a required check that never reports blocks the PR. The Playwright tests and both coverage checks run on every PR to `trunk`, except those that only touch `.wordpress-org/` or `.gitignore`.
+CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and multisite. Both jobs are required on `trunk`, and so is the Playwright job, which also checks the script coverage. Don’t add `paths:` or `paths-ignore:` filters under `pull_request` in `phpunit.yml` or `playwright.yml`: a required check that never reports blocks the PR. The PHP coverage check runs on every PR, except those that only touch `.wordpress-org/` or `.gitignore`.
 
 Actions in `.github/workflows/` are pinned to a full commit, with the version in a comment; Dependabot updates both. A tag can be moved to other code, and some of these steps see the WordPress.org password.
 
