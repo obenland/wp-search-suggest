@@ -40,7 +40,7 @@ vendor/bin/phpcs --standard=WordPress --extensions=php --ignore="node_modules,ve
 
 `composer lint` and `composer lint:fix` fail without these arguments, because there is no ruleset file.
 
-CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and multisite. Both jobs are required on `trunk`, but `phpunit.yml` only runs for the paths it lists. A PR that touches none of them, such as one with only JS or CSS, stays blocked. The Playwright tests and both coverage checks run on every PR.
+CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and multisite. Both jobs are required on `trunk`, but `phpunit.yml` only runs for the paths it lists. A PR that touches none of them, such as one with only JS or CSS, stays blocked. The Playwright tests and both coverage checks run on every PR to `trunk`, except those that only touch `.wordpress-org/` or `.gitignore`.
 
 ## Architecture
 

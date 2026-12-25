@@ -148,10 +148,6 @@ jobs:
                   key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
             - name: npm install
-              env:
-                  # See playwright.yml: skip the postinstall browser
-                  # download so the cache restore above isn't redundant.
-                  PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
               run: npm ci
 
             - name: Install Playwright browsers

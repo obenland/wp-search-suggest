@@ -111,12 +111,16 @@ test.describe( 'Translations', () => {
 			$mo->export_to_file( WP_LANG_DIR . '/de_AT.mo' );
 		` );
 		// WordPress only notices the new files in the next request.
-		php( `update_option( 'WPLANG', 'de_AT' );` );
+		php( `
+			update_option( 'wpss_e2e_language', get_option( 'WPLANG' ) );
+			update_option( 'WPLANG', 'de_AT' );
+		` );
 	} );
 
 	test.afterAll( () => {
 		php( `
-			update_option( 'WPLANG', '' );
+			update_option( 'WPLANG', get_option( 'wpss_e2e_language' ) );
+			delete_option( 'wpss_e2e_language' );
 			unlink( WP_LANG_DIR . '/plugins/wp-search-suggest-de_AT.mo' );
 			unlink( WP_LANG_DIR . '/de_AT.mo' );
 		` );
@@ -139,6 +143,7 @@ test.describe( 'Multilingual sites', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activatePlugin( 'polylang' );
 		php( `
+			update_option( 'wpss_e2e_languages', wp_list_pluck( PLL()->model->languages->get_list(), 'term_id' ) );
 			foreach ( array( 'en_US', 'de_DE' ) as $locale ) {
 				PLL()->model->languages->add( array( 'locale' => $locale ) );
 			}
@@ -148,8 +153,11 @@ test.describe( 'Multilingual sites', () => {
 	test.afterAll( async ( { requestUtils } ) => {
 		php( `
 			foreach ( PLL()->model->languages->get_list() as $language ) {
-				PLL()->model->languages->delete( $language->term_id );
+				if ( ! in_array( $language->term_id, get_option( 'wpss_e2e_languages' ), true ) ) {
+					PLL()->model->languages->delete( $language->term_id );
+				}
 			}
+			delete_option( 'wpss_e2e_languages' );
 		` );
 		await requestUtils.deactivatePlugin( 'polylang' );
 	} );
