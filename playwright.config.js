@@ -23,10 +23,7 @@ module.exports = {
 			],
 		},
 	},
-	/*
-	 * Every test runs with the readable script and with the minified one, which visitors get. The readable one
-	 * goes first, because the site uses it already and PHP needs up to two seconds to notice a switch.
-	 */
+	// The readable script goes first: the site already uses it, and PHP needs up to two seconds to notice a switch.
 	projects: [
 		{
 			...chromium,
