@@ -21,23 +21,6 @@ on:
             - '.github/workflows/update-tested-up-to.yml'
     pull_request:
         branches: [trunk]
-        paths:
-            - '**/*.php'
-            - 'tests/**'
-            - 'playwright.config.js'
-            - 'composer.json'
-            - 'composer.lock'
-            - 'phpunit.xml'
-            - '.wp-env.json'
-            - '.wp-env.tests.json'
-            - 'package.json'
-            - 'package-lock.json'
-            - '.nvmrc'
-            - '.github/workflows/phpunit.yml'
-            - '.github/workflows/phpunit-coverage.yml'
-            - '.github/workflows/playwright.yml'
-            - '.github/workflows/update-tested-up-to.yml'
-            - '*.md'
 
 concurrency:
     group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
@@ -61,16 +44,18 @@ jobs:
             WP_ENV_CORE: ${{ matrix.wp == 'latest' && 'https://wordpress.org/wordpress-latest.zip' || format('WordPress/WordPress#{0}', matrix.wp) }}
 
         steps:
-            - uses: actions/checkout@v7
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
             - name: Setup Node.js (.nvmrc)
-              uses: actions/setup-node@v7
+              uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
               with:
                   node-version-file: '.nvmrc'
                   cache: npm
 
             - name: Cache Composer dependencies
-              uses: actions/cache@v6
+              uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
               id: composer-cache
               with:
                   path: vendor
