@@ -380,6 +380,74 @@ test.describe( 'Position of the list', () => {
 	} );
 } );
 
+test.describe( 'Colors of the list', () => {
+	/**
+	 * Sets the theme's colors and checks those of the open list, with the first suggestion selected.
+	 *
+	 * @param {import('@playwright/test').Page} page     Page.
+	 * @param {string}                          base     Background color of the theme, 'initial' for none.
+	 * @param {string}                          contrast Text color of the theme, 'initial' for none.
+	 * @param {Object}                          expected Computed colors of the list.
+	 */
+	async function expectColors( page, base, contrast, expected ) {
+		await page.evaluate(
+			( [ background, text ] ) => {
+				const { style } = document.documentElement;
+				style.setProperty( '--wp--preset--color--base', background );
+				style.setProperty( '--wp--preset--color--contrast', text );
+			},
+			[ base, contrast ]
+		);
+
+		const { background, text, selected } = expected;
+		await expect( getList( page ) ).toHaveCSS(
+			'background-color',
+			background
+		);
+		await expect( getOptions( page ).last() ).toHaveCSS( 'color', text );
+		await expect( getSelected( page ) ).toHaveCSS( 'color', text );
+		await expect( getSelected( page ) ).toHaveCSS( 'outline-color', text );
+		await expect( getSelected( page ) ).toHaveCSS(
+			'background-color',
+			selected
+		);
+	}
+
+	test.beforeEach( async ( { page, publishPosts, openPage } ) => {
+		await publishPosts( 'Zebra crossing', 'Zebra finch' );
+		await openPage();
+		await getField( page ).pressSequentially( 'zebra' );
+		await expect( getOptions( page ) ).toHaveCount( 2 );
+		await getField( page ).press( 'ArrowDown' );
+		await expect( getSelected( page ) ).toHaveText( [ 'Zebra crossing' ] );
+	} );
+
+	test( 'the list uses the background and text color of the theme', async ( {
+		page,
+	} ) => {
+		await expectColors( page, 'blue', 'yellow', {
+			background: 'color(srgb 0 0 1)',
+			text: 'color(srgb 1 1 0)',
+			selected: 'color(srgb 1 1 0 / 0.12)',
+		} );
+	} );
+
+	test( 'the list is white with dark text when the theme lacks one of the colors', async ( {
+		page,
+	} ) => {
+		for ( const [ base, contrast ] of [
+			[ 'blue', 'initial' ],
+			[ 'initial', 'yellow' ],
+		] ) {
+			await expectColors( page, base, contrast, {
+				background: 'rgb(255, 255, 255)',
+				text: 'rgb(16, 16, 16)',
+				selected: 'color(srgb 0.0627451 0.0627451 0.0627451 / 0.12)',
+			} );
+		}
+	} );
+} );
+
 test( 'screen readers learn about the suggestions', async ( {
 	page,
 	publishPosts,

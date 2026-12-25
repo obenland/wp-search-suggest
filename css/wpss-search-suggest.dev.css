@@ -31,10 +31,10 @@
 	text-decoration: underline;
 }
 
-/* Browsers that can’t mix colors would drop these values instead of falling back to the ones above. */
+/* Browsers that can't mix colors would drop these values instead of falling back to the ones above. */
 @supports (color: color-mix(in srgb, red, red)) {
 	.ac_results {
-		/* The theme’s background and text color. Mixing makes each one invalid unless the theme defines both. */
+		/* The theme's background and text color. Mixing makes each one invalid unless the theme defines both. */
 		--wpss-background: color-mix(in srgb, var(--wp--preset--color--base) 100%, var(--wp--preset--color--contrast));
 		--wpss-text: color-mix(in srgb, var(--wp--preset--color--contrast) 100%, var(--wp--preset--color--base));
 		background-color: var(--wpss-background, #fff);
