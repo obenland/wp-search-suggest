@@ -4,7 +4,7 @@ Tags: search, autocomplete, suggestions
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=TLX9TH5XRURBA
 Requires at least: 4.7
 Tested up to: 7.2
-Stable tag: 9
+Stable tag: 10
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -61,6 +61,11 @@ The suggestions come from the WordPress REST API, at `/wp-json/wp-search-suggest
 
 
 ## Changelog
+
+### 10
+* The suggestions now use your theme’s background and text colors if the theme provides them, also in its dark styles. In all other themes they stay dark on white.
+* Suggestions have more space around them, so they’re easier to tap on a phone.
+* Fixed bullets, gaps and line spacing of some themes showing up in the list of suggestions.
 
 ### 9
 * Fixed suggestions not showing up on pages that were served from a cache for a longer time.

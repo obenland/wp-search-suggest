@@ -3,7 +3,7 @@
  * Plugin Name: WP Search Suggest
  * Plugin URI:  http://en.obenland.it/wp-search-suggest/#utm_source=wordpress&utm_medium=plugin&utm_campaign=wp-search-suggest
  * Description: Suggests matching posts and pages while visitors type in a search field, and takes them straight to the one they pick.
- * Version:     9
+ * Version:     10
  * Author:      Konstantin Obenland
  * Author URI:  http://en.obenland.it/#utm_source=wordpress&utm_medium=plugin&utm_campaign=wp-search-suggest
  * Text Domain: wp-search-suggest
