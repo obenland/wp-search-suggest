@@ -39,7 +39,7 @@ test.describe( 'Picking a suggestion', () => {
 	} ) => {
 		await page.goto( site.pages.search );
 
-		// Waits for the pause in typing. The other tests skip it.
+		// Waits for the pause in typing, which most other tests skip.
 		await getField( page ).pressSequentially( 'zy' );
 		await expect( getOptions( page ) ).toHaveText( [
 			'Zyx crossing',
@@ -220,11 +220,12 @@ test.describe( 'List of suggestions', () => {
 			}
 		} );
 
-		await type( field, 'zebra' );
+		// Changes the text at once, because a delay between two keys could start another search.
+		await field.fill( 'zebra' );
 		await expect( getOptions( page ) ).toHaveCount( 3 );
-		await type( field, 's' );
+		await field.fill( 'zebras' );
 		await expect( getOptions( page ) ).toHaveCount( 1 );
-		await field.press( 'Backspace' );
+		await field.fill( 'zebra' );
 		await expect( getOptions( page ) ).toHaveCount( 3 );
 
 		expect( searches ).toEqual( [ 'zebra', 'zebras' ] );

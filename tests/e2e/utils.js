@@ -32,6 +32,7 @@ const POSTS = {
 	long: 'Llama ' + 'and another llama '.repeat( 12 ).trim(),
 };
 
+/** Search block that all of these pages use. */
 const SEARCH_BLOCK = '<!-- wp:search {"label":"Find animals"} /-->';
 
 /** Content of the pages that all tests share. */
