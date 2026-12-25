@@ -1,9 +1,10 @@
 .ac_results {
 	background-color: #fff;
 	border: 1px solid #808080;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
 	box-sizing: border-box;
+	color: #101010;
 	display: none;
-	list-style: none;
 	margin: 0;
 	padding: 0;
 	position: absolute;
@@ -11,8 +12,11 @@
 	z-index: 100001;
 	}
 	.ac_results li {
-		color: #101010;
-		padding: 2px 5px;
+		color: inherit;
+		line-height: 1.5;
+		list-style: none;
+		margin: 0;
+		padding: 10px 12px;
 		text-align: start;
 		}
 
@@ -25,4 +29,21 @@
 
 .ac_match {
 	text-decoration: underline;
+}
+
+/* Browsers that can't mix colors would drop these values instead of falling back to the ones above. */
+@supports (color: color-mix(in srgb, red, red)) {
+	.ac_results {
+		/* The theme's background and text color. Mixing makes each one invalid unless the theme defines both. */
+		--wpss-background: color-mix(in srgb, var(--wp--preset--color--base) 100%, var(--wp--preset--color--contrast));
+		--wpss-text: color-mix(in srgb, var(--wp--preset--color--contrast) 100%, var(--wp--preset--color--base));
+		background-color: var(--wpss-background, #fff);
+		border-color: color-mix(in srgb, currentColor 40%, transparent);
+		color: var(--wpss-text, #101010);
+	}
+
+	.ac_over {
+		background-color: color-mix(in srgb, currentColor 12%, transparent);
+		outline-color: currentColor;
+	}
 }

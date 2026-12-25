@@ -58,11 +58,13 @@ Actions in `.github/workflows/` are pinned to a full commit, with the version in
 
 **Public surface.** Besides the two filters, themes rely on the `wp-search-suggest` script and style handles and on the `ac_results`, `ac_over` and `ac_match` classes.
 
+**Colors of the list.** The styles use a theme’s `base` and `contrast` colors, the names the [Theme Handbook](https://developer.wordpress.org/themes/global-settings-and-styles/settings/color/) recommends for background and text, but only if the theme defines both. Other sources break in popular themes: `foreground` can be a brand color, and the page’s own background can be transparent or as dark as its text.
+
 **Asset variants.** `js/` and `css/` each hold a readable `.dev.*` file and the minified file that visitors get. `wpss_init` picks the `.dev` one when `SCRIPT_DEBUG` is true. Edit both:
 - Script: after `npm ci`, run `npx terser js/wpss-search-suggest.dev.js -c -m --ecma 2020 -o js/wpss-search-suggest.js`.
 - Styles: there is no command, so update the minified file by hand.
 
-Playwright runs every test with each of the two scripts, by switching `SCRIPT_DEBUG` on the development site. A minified script that is out of date fails wherever a test covers the change. Nothing flags an outdated minified stylesheet.
+Playwright runs every test with each of the two scripts, by switching `SCRIPT_DEBUG` on the development site. A minified script that is out of date fails wherever a test covers the change. A minified stylesheet that is out of date only fails where its colors are.
 
 **Tests.** `test-rest-suggestions.php` covers the REST route and both filters; `test-wp-search-suggest.php` covers registering, localizing and enqueueing the assets. `tests/e2e/` goes through every feature in the browser; add a test there with every new one. Nothing is mocked: `tests/e2e/plugins/` holds small plugins that use the plugin the way a site would, and the multilingual tests use a pinned version of Polylang that both wp-env files install. WPML isn’t covered, because it can’t be downloaded without a license.
 
