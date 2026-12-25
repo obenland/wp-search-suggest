@@ -4,8 +4,8 @@
 const {
 	test,
 	expect,
-	SEARCH_BLOCK,
 	LOGGED_OUT,
+	type,
 	getField,
 	getList,
 } = require( '../utils' );
@@ -31,21 +31,21 @@ test.describe( 'Search fields of themes', () => {
 	for ( const theme of [ 'twentyten', 'twentyeleven', 'twentytwentyone' ] ) {
 		test( `${ theme } gets suggestions`, async ( {
 			page,
-			publishPosts,
 			requestUtils,
 		} ) => {
 			await requestUtils.activateTheme( theme );
-			await publishPosts( 'Zebra crossing' );
 
 			// The “Page not found” screen of these themes has a search form.
 			await page.goto( '/?page_id=999999999' );
-			await page
-				.getByRole( 'main' )
-				.locator( '[name="s"]' )
-				.pressSequentially( 'zebra' );
+			await type(
+				page.getByRole( 'main' ).locator( '[name="s"]' ),
+				'zebra'
+			);
 
 			await expect( getList( page ).getByRole( 'option' ) ).toHaveText( [
 				'Zebra crossing',
+				'Zebra finch',
+				'Zebras in the wild',
 			] );
 		} );
 	}
@@ -53,43 +53,44 @@ test.describe( 'Search fields of themes', () => {
 
 test( 'each search field on a page has its own suggestions', async ( {
 	page,
-	publishPosts,
-	openPage,
+	site,
 } ) => {
-	await publishPosts( 'Zebra crossing', 'Giraffe house' );
-	await openPage(
-		SEARCH_BLOCK + SEARCH_BLOCK.replace( 'Find animals', 'Find more' )
-	);
+	await page.goto( site.pages.twoFields );
 	const options = getList( page ).getByRole( 'option' );
 
-	await getField( page ).pressSequentially( 'zebra' );
-	await expect( options ).toHaveText( [ 'Zebra crossing' ] );
+	await type( getField( page ), 'zebra' );
+	await expect( options ).toHaveText( [
+		'Zebra crossing',
+		'Zebra finch',
+		'Zebras in the wild',
+	] );
 
-	await page
-		.getByRole( 'combobox', { name: 'Find more' } )
-		.pressSequentially( 'giraffe' );
+	await type(
+		page.getByRole( 'combobox', { name: 'Find more' } ),
+		'giraffe'
+	);
 	await expect( options ).toHaveText( [ 'Giraffe house' ] );
 } );
 
 test( 'suggestions work when the script is deferred', async ( {
 	page,
-	publishPosts,
-	openPage,
+	site,
 	activatePlugin,
 } ) => {
 	await activatePlugin( 'deferred-script' );
-	await publishPosts( 'Zebra crossing' );
-	await openPage();
+	await page.goto( site.pages.search );
 
-	await getField( page ).pressSequentially( 'zebra' );
+	await type( getField( page ), 'zebra' );
 
 	await expect( getList( page ).getByRole( 'option' ) ).toHaveText( [
 		'Zebra crossing',
+		'Zebra finch',
+		'Zebras in the wild',
 	] );
 } );
 
-test( 'the plugin doesn’t load jQuery', async ( { page, openPage } ) => {
-	await openPage();
+test( 'the plugin doesn’t load jQuery', async ( { page, site } ) => {
+	await page.goto( site.pages.search );
 
 	await expect( getField( page ) ).toBeVisible();
 	expect( await page.evaluate( () => 'jQuery' in window ) ).toBe( false );

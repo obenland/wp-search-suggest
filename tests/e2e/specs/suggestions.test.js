@@ -4,8 +4,8 @@
 const {
 	test,
 	expect,
-	SEARCH_BLOCK,
 	LOGGED_OUT,
+	type,
 	getField,
 	getList,
 } = require( '../utils' );
@@ -35,15 +35,11 @@ function getSelected( page ) {
 test.describe( 'Picking a suggestion', () => {
 	test( 'two typed characters are enough to click through to a post', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		const [ , post ] = await publishPosts(
-			'Zyx crossing',
-			'Zyx &amp; the <em>stripes</em>'
-		);
-		await openPage();
+		await page.goto( site.pages.search );
 
+		// Waits for the pause in typing. The other tests skip it.
 		await getField( page ).pressSequentially( 'zy' );
 		await expect( getOptions( page ) ).toHaveText( [
 			'Zyx crossing',
@@ -55,45 +51,37 @@ test.describe( 'Picking a suggestion', () => {
 
 		await getField( page ).press( 'y' );
 		await getOptions( page ).getByText( 'stripes' ).click();
-		await expect( page ).toHaveURL( post.link );
+		await expect( page ).toHaveURL( site.posts.markup );
 	} );
 
 	test( 'posts with the same title open their own page', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		const [ , post ] = await publishPosts( 'Zebra twins', 'Zebra twins' );
-		await openPage();
+		await page.goto( site.pages.search );
 
-		await getField( page ).pressSequentially( 'zebra' );
+		await type( getField( page ), 'panda' );
 		await getOptions( page ).nth( 1 ).click();
 
-		await expect( page ).toHaveURL( post.link );
+		await expect( page ).toHaveURL( site.posts.otherTwin );
 	} );
 
 	test( 'the arrow keys and Enter pick a suggestion', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		const [ first ] = await publishPosts(
-			'Zebra crossing',
-			'Zebra finch',
-			'Zebra stripes'
-		);
-		await openPage();
+		await page.goto( site.pages.search );
 		const field = getField( page );
 
-		await field.pressSequentially( 'zebra' );
+		await type( field, 'zebra' );
 		await expect( getOptions( page ) ).toHaveCount( 3 );
 		await expect( getSelected( page ) ).toHaveCount( 0 );
 
 		for ( const [ key, title ] of [
 			[ 'ArrowDown', 'Zebra crossing' ],
-			[ 'ArrowUp', 'Zebra stripes' ],
+			[ 'ArrowUp', 'Zebras in the wild' ],
 			[ 'ArrowUp', 'Zebra finch' ],
-			[ 'ArrowDown', 'Zebra stripes' ],
+			[ 'ArrowDown', 'Zebras in the wild' ],
 			[ 'ArrowDown', 'Zebra crossing' ],
 		] ) {
 			await field.press( key );
@@ -101,19 +89,17 @@ test.describe( 'Picking a suggestion', () => {
 		}
 
 		await field.press( 'Enter' );
-		await expect( page ).toHaveURL( first.link );
+		await expect( page ).toHaveURL( site.posts.crossing );
 	} );
 
 	test( 'Enter searches for the typed text while no suggestion is selected', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'Zebra crossing' );
-		await openPage();
+		await page.goto( site.pages.search );
 
-		await getField( page ).pressSequentially( 'zebra' );
-		await expect( getOptions( page ) ).toHaveCount( 1 );
+		await type( getField( page ), 'zebra' );
+		await expect( getOptions( page ) ).toHaveCount( 3 );
 		await getField( page ).press( 'Enter' );
 
 		await expect( page ).toHaveURL( /\?s=zebra$/ );
@@ -121,14 +107,12 @@ test.describe( 'Picking a suggestion', () => {
 
 	test( 'moving the mouse selects a suggestion, but a resting mouse doesn’t', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'Zebra crossing', 'Zebra finch', 'Zebra stripes' );
-		await openPage();
+		await page.goto( site.pages.search );
 		const field = getField( page );
 
-		await field.pressSequentially( 'zebra' );
+		await type( field, 'zebra' );
 		const { x, y } = await getOptions( page ).nth( 1 ).boundingBox();
 		await field.press( 'Escape' );
 		await expect( getList( page ) ).toBeHidden();
@@ -149,15 +133,13 @@ test.describe( 'Picking a suggestion', () => {
 test.describe( 'List of suggestions', () => {
 	test( 'Escape and leaving the field close the list and keep the text', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'Zebra crossing' );
-		await openPage();
+		await page.goto( site.pages.search );
 		const field = getField( page );
 		const { href } = new URL( page.url() );
 
-		await field.pressSequentially( 'zebra' );
+		await type( field, 'zebra' );
 		await expect( getList( page ) ).toBeVisible();
 		await field.press( 'Escape' );
 		await expect( getList( page ) ).toBeHidden();
@@ -183,13 +165,11 @@ test.describe( 'List of suggestions', () => {
 
 	test( 'every match of the typed text is highlighted', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'What? (Really) what? (Yes)' );
-		await openPage();
+		await page.goto( site.pages.search );
 
-		await getField( page ).pressSequentially( 'what? (' );
+		await type( getField( page ), 'what? (' );
 
 		await expect( getList( page ).locator( '.ac_match' ) ).toHaveText( [
 			'What? (',
@@ -199,11 +179,9 @@ test.describe( 'List of suggestions', () => {
 
 	test( 'typing on replaces a search that is still running', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'Zebra crossing', 'Zebras in the wild' );
-		await openPage();
+		await page.goto( site.pages.search );
 		const field = getField( page );
 
 		// Holds back the answer to the first search.
@@ -218,9 +196,9 @@ test.describe( 'List of suggestions', () => {
 		const canceled = page.waitForEvent( 'requestfailed', ( request ) =>
 			/[?&]search=zebra(&|$)/.test( request.url() )
 		);
-		await field.pressSequentially( 'zebra' );
+		await type( field, 'zebra' );
 		await requested;
-		await field.press( 's' );
+		await type( field, 's' );
 		await canceled;
 		await expect( getOptions( page ) ).toHaveText( [
 			'Zebras in the wild',
@@ -230,11 +208,9 @@ test.describe( 'List of suggestions', () => {
 
 	test( 'going back to an earlier text doesn’t search for it again', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'Zebra crossing', 'Zebras in the wild' );
-		await openPage();
+		await page.goto( site.pages.search );
 		const field = getField( page );
 		const searches = [];
 		page.on( 'request', ( request ) => {
@@ -244,25 +220,23 @@ test.describe( 'List of suggestions', () => {
 			}
 		} );
 
-		await field.fill( 'zebra' );
-		await expect( getOptions( page ) ).toHaveCount( 2 );
-		await field.fill( 'zebras' );
+		await type( field, 'zebra' );
+		await expect( getOptions( page ) ).toHaveCount( 3 );
+		await type( field, 's' );
 		await expect( getOptions( page ) ).toHaveCount( 1 );
-		await field.fill( 'zebra' );
-		await expect( getOptions( page ) ).toHaveCount( 2 );
+		await field.press( 'Backspace' );
+		await expect( getOptions( page ) ).toHaveCount( 3 );
 
 		expect( searches ).toEqual( [ 'zebra', 'zebras' ] );
 	} );
 
 	test( 'keys that belong to an input method don’t pick a suggestion', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( '斑馬線', '斑馬魚' );
-		await openPage();
+		await page.goto( site.pages.search );
 		const field = getField( page );
-		await field.fill( '斑馬' );
+		await type( field, '斑馬' );
 		await expect( getOptions( page ) ).toHaveCount( 2 );
 
 		// Composes a character, picks it from the input method’s own list and confirms it with Enter.
@@ -287,8 +261,6 @@ test.describe( 'List of suggestions', () => {
 } );
 
 test.describe( 'Position of the list', () => {
-	const LONG_TITLE = 'Zebra ' + 'and another zebra '.repeat( 12 ).trim();
-
 	/**
 	 * Measures how far the list is from the edges of the search field, and whether it fits the window.
 	 *
@@ -314,13 +286,11 @@ test.describe( 'Position of the list', () => {
 
 	test( 'long titles stay on the screen, also when it gets smaller', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( LONG_TITLE );
-		await openPage();
+		await page.goto( site.pages.search );
 
-		await getField( page ).pressSequentially( 'zebra' );
+		await type( getField( page ), 'llama' );
 		await expect( getList( page ) ).toBeVisible();
 		expect( await measure( page ) ).toMatchObject( {
 			below: 0,
@@ -336,15 +306,11 @@ test.describe( 'Position of the list', () => {
 
 	test( 'the list starts at the right in right-to-left languages', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( LONG_TITLE );
-		await openPage(
-			`<!-- wp:html --><div dir="rtl"><!-- /wp:html -->${ SEARCH_BLOCK }<!-- wp:html --></div><!-- /wp:html -->`
-		);
+		await page.goto( site.pages.rightToLeft );
 
-		await getField( page ).pressSequentially( 'zebra' );
+		await type( getField( page ), 'llama' );
 		await expect( getList( page ) ).toBeVisible();
 
 		expect( await measure( page ) ).toMatchObject( {
@@ -356,15 +322,11 @@ test.describe( 'Position of the list', () => {
 
 	test( 'the list follows a search field that scrolls', async ( {
 		page,
-		publishPosts,
-		openPage,
+		site,
 	} ) => {
-		await publishPosts( 'Zebra crossing' );
-		await openPage(
-			`<!-- wp:html --><div data-testid="scroller" style="height:200px;overflow:auto"><!-- /wp:html -->${ SEARCH_BLOCK }<!-- wp:html --><div style="height:900px"></div></div><!-- /wp:html -->`
-		);
+		await page.goto( site.pages.scrolling );
 
-		await getField( page ).pressSequentially( 'zebra' );
+		await type( getField( page ), 'zebra' );
 		await expect( getList( page ) ).toBeVisible();
 		const before = await getField( page ).boundingBox();
 		await page
@@ -413,11 +375,10 @@ test.describe( 'Colors of the list', () => {
 		);
 	}
 
-	test.beforeEach( async ( { page, publishPosts, openPage } ) => {
-		await publishPosts( 'Zebra crossing', 'Zebra finch' );
-		await openPage();
-		await getField( page ).pressSequentially( 'zebra' );
-		await expect( getOptions( page ) ).toHaveCount( 2 );
+	test.beforeEach( async ( { page, site } ) => {
+		await page.goto( site.pages.search );
+		await type( getField( page ), 'zebra' );
+		await expect( getOptions( page ) ).toHaveCount( 3 );
 		await getField( page ).press( 'ArrowDown' );
 		await expect( getSelected( page ) ).toHaveText( [ 'Zebra crossing' ] );
 	} );
@@ -450,18 +411,16 @@ test.describe( 'Colors of the list', () => {
 
 test( 'screen readers learn about the suggestions', async ( {
 	page,
-	publishPosts,
-	openPage,
+	site,
 } ) => {
-	await publishPosts( 'Zebra crossing', 'Zebra finch' );
-	await openPage();
+	await page.goto( site.pages.search );
 	const field = getField( page );
 	const status = page.getByRole( 'status' );
 
 	await expect( field ).toHaveAttribute( 'aria-expanded', 'false' );
-	await field.pressSequentially( 'zebra' );
+	await type( field, 'zebra' );
 	await expect( status ).toHaveText(
-		'Suggestions available: 2. Use the up and down arrow keys to choose.'
+		'Suggestions available: 3. Use the up and down arrow keys to choose.'
 	);
 	await expect( field ).toHaveAttribute( 'aria-expanded', 'true' );
 	await expect( field ).toHaveAttribute(
@@ -475,7 +434,7 @@ test( 'screen readers learn about the suggestions', async ( {
 		await getSelected( page ).getAttribute( 'id' )
 	);
 
-	await field.pressSequentially( ' unicorn' );
+	await type( field, ' unicorn' );
 	await expect( status ).toHaveText( 'No suggestions found.' );
 	await expect( field ).toHaveAttribute( 'aria-expanded', 'false' );
 	await expect( field ).not.toHaveAttribute( 'aria-activedescendant' );

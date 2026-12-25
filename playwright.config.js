@@ -23,13 +23,16 @@ module.exports = {
 			],
 		},
 	},
-	// Every test runs with the minified script, which visitors get, and with the readable one.
+	/*
+	 * Every test runs with the readable script and with the minified one, which visitors get. The readable one
+	 * goes first, because the site uses it already and PHP needs up to two seconds to notice a switch.
+	 */
 	projects: [
-		{ ...chromium, name: 'minified', use: { ...chromium.use } },
 		{
 			...chromium,
 			name: 'readable',
 			use: { ...chromium.use, scriptDebug: true },
 		},
+		{ ...chromium, name: 'minified', use: { ...chromium.use } },
 	],
 };
