@@ -58,7 +58,7 @@ The wp-env sites turn `SCRIPT_DEBUG` on and no test covers the script, so nothin
 1. Bump `Version:` in `wp-search-suggest.php`, `Stable tag:` in `README.md` and `version` in `package.json`, and add a changelog entry in `README.md`. The `Version:` header is also the asset version, so it’s what refreshes cached scripts and styles.
 2. Merge, then tag with the version, e.g. `9`. `deploy.yml` ships the tag to WordPress.org, without the files in `.distignore`.
 
-Every push to `trunk` publishes `README.md` and `.wordpress-org/` to WordPress.org (`push-asset-readme-update.yml`), so readme changes go live on merge. `update-tested-up-to.yml` runs weekly: it tests against a new WordPress version, then bumps `Tested up to:` and merges that by itself.
+Merging a change to `Tested up to:` or `.wordpress-org/` publishes it to WordPress.org right away (`push-asset-readme-update.yml`). Other readme changes go out with the next release. Nothing is published while `Stable tag:` names a version that isn’t on WordPress.org yet, so tag right after merging. `update-tested-up-to.yml` runs weekly: it tests against a new WordPress version, then bumps `Tested up to:` and merges that by itself.
 
 ## Caching
 
