@@ -20,8 +20,18 @@ npm run start:tests
 npm run test-php
 npm run test-php-multisite
 
+# Both PHPUnit runs, failing below 100% line coverage. Needs Xdebug:
+# npm run start:tests -- --xdebug=coverage
+npm run test-php-coverage
+
 # Development site with the plugin active (port 8888)
 npm run start
+
+# Playwright, on the development site. The first run downloads the browsers.
+npm run test-e2e
+
+# Fails if the last full Playwright run left any code in js/ unused
+npm run test-js-coverage
 
 # WordPress Coding Standards, as in CI
 vendor/bin/phpcs --standard=WordPress --extensions=php --ignore="node_modules,vendor" .
@@ -29,7 +39,7 @@ vendor/bin/phpcs --standard=WordPress --extensions=php --ignore="node_modules,ve
 
 `composer lint` and `composer lint:fix` fail without these arguments, because there is no ruleset file.
 
-CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and multisite. Both jobs are required on `trunk`, but `phpunit.yml` only runs for the paths it lists. A PR that touches none of them, such as one with only JS or CSS, stays blocked.
+CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and multisite. Both jobs are required on `trunk`, but `phpunit.yml` only runs for the paths it lists. A PR that touches none of them, such as one with only JS or CSS, stays blocked. The Playwright tests and both coverage checks run on every PR.
 
 ## Architecture
 
@@ -49,9 +59,9 @@ CI runs PHPUnit on PHP 7.4 and 8.4 against the latest WordPress, single-site and
 - Script: after `npm ci`, run `npx terser js/wpss-search-suggest.dev.js -c -m --ecma 2020 -o js/wpss-search-suggest.js`.
 - Styles: there is no command, so update the minified file by hand.
 
-The wp-env sites turn `SCRIPT_DEBUG` on and no test covers the script, so nothing flags a minified file that is out of date.
+Playwright runs every test with each of the two scripts, by switching `SCRIPT_DEBUG` on the development site. A minified script that is out of date fails wherever a test covers the change. Nothing flags an outdated minified stylesheet.
 
-**Tests.** `test-rest-suggestions.php` covers the REST route and both filters; `test-wp-search-suggest.php` covers registering, localizing and enqueueing the assets.
+**Tests.** `test-rest-suggestions.php` covers the REST route and both filters; `test-wp-search-suggest.php` covers registering, localizing and enqueueing the assets. `tests/e2e/` goes through every feature in the browser; add a test there with every new one. Nothing is mocked: `tests/e2e/plugins/` holds small plugins that use the plugin the way a site would, and the multilingual tests use a pinned version of Polylang that both wp-env files install. WPML isn’t covered, because it can’t be downloaded without a license.
 
 ## Release
 

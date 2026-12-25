@@ -5,6 +5,8 @@ on:
         branches: [trunk]
         paths:
             - '**/*.php'
+            - 'tests/**'
+            - 'playwright.config.js'
             - 'composer.json'
             - 'composer.lock'
             - 'phpunit.xml'
@@ -14,10 +16,15 @@ on:
             - 'package-lock.json'
             - '.nvmrc'
             - '.github/workflows/phpunit.yml'
+            - '.github/workflows/phpunit-coverage.yml'
+            - '.github/workflows/playwright.yml'
+            - '.github/workflows/update-tested-up-to.yml'
     pull_request:
         branches: [trunk]
         paths:
             - '**/*.php'
+            - 'tests/**'
+            - 'playwright.config.js'
             - 'composer.json'
             - 'composer.lock'
             - 'phpunit.xml'
@@ -27,6 +34,9 @@ on:
             - 'package-lock.json'
             - '.nvmrc'
             - '.github/workflows/phpunit.yml'
+            - '.github/workflows/phpunit-coverage.yml'
+            - '.github/workflows/playwright.yml'
+            - '.github/workflows/update-tested-up-to.yml'
             - '*.md'
 
 concurrency:

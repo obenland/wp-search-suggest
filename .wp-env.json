@@ -3,7 +3,12 @@
 	"phpVersion": "8.3",
 	"testsEnvironment": false,
 	"mappings": {
-		"wp-content/plugins/wp-search-suggest": "."
+		"wp-content/plugins/wp-search-suggest": ".",
+		"wp-content/plugins/wpss-e2e": "./tests/e2e/plugins",
+		"wp-content/plugins/polylang": "https://downloads.wordpress.org/plugin/polylang.3.9.3.zip",
+		"wp-content/themes/twentyten": "https://downloads.wordpress.org/theme/twentyten.zip",
+		"wp-content/themes/twentyeleven": "https://downloads.wordpress.org/theme/twentyeleven.zip",
+		"wp-content/themes/twentytwentyone": "https://downloads.wordpress.org/theme/twentytwentyone.zip"
 	},
 	"lifecycleScripts": {
 		"afterStart": "npx wp-env run cli wp plugin activate wp-search-suggest"
