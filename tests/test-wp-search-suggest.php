@@ -2,20 +2,20 @@
 /**
  * WP Search Suggest tests.
  *
- * Covers the registration helpers (wpss_init, wpss_enqueue_scripts) and the
- * post-URL lookup helpers. Ajax handler tests are in test-ajax-requests.php.
+ * Covers the registration helpers (wpss_init, wpss_enqueue_scripts). Tests for
+ * the REST API route are in test-rest-suggestions.php.
  *
  * @package wp-search-suggest
  */
 
 /**
- * Tests for the registration / enqueue / lookup helpers.
+ * Tests for the registration / enqueue helpers.
  */
 class Test_WP_Search_Suggest extends WP_UnitTestCase {
 
 	/**
-	 * `wpss_init` registers the script + style with the expected handles +
-	 * dependencies. Asserted by checking the global registry rather than UI.
+	 * `wpss_init` registers the script + style with the expected handles and
+	 * without dependencies, so it doesn't bring jQuery to the front end.
 	 */
 	public function test_init_registers_script_and_style() {
 		// Re-run init to ensure we exercise the registration code rather than
@@ -25,53 +25,22 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 
 		global $wp_scripts, $wp_styles;
 		$this->assertTrue( isset( $wp_scripts->registered['wp-search-suggest'] ) );
-		$this->assertContains( 'suggest', $wp_scripts->registered['wp-search-suggest']->deps );
+		$this->assertSame( array(), $wp_scripts->registered['wp-search-suggest']->deps );
 
 		$this->assertTrue( isset( $wp_styles->registered['wp-search-suggest'] ) );
 	}
 
 	/**
-	 * `wpss_init` localises a `wpss_options` global with the AJAX URL +
-	 * nonce(s) the front-end script uses.
+	 * `wpss_init` localises the REST route's URL and nothing that expires, since
+	 * the page can be served from a cache.
 	 */
-	public function test_init_localises_ajax_options() {
-		wpss_init();
-
-		global $wp_scripts;
-		$data = $wp_scripts->get_data( 'wp-search-suggest', 'data' );
-
-		$this->assertNotFalse( $data, 'Expected wpss_options to be localised onto the script.' );
-		$this->assertStringContainsString( 'wpss_options', (string) $data );
-		$this->assertStringContainsString( 'admin-ajax.php', (string) $data );
-		$this->assertStringContainsString( 'wp-search-suggest', (string) $data, 'Expected the wp-search-suggest action in the URL.' );
-	}
-
-	/**
-	 * `wpss_init` localises two distinct nonces — one per AJAX endpoint.
-	 *
-	 * The plugin uses `wpss-post-url` for the URL resolver and `wp-search-suggest`
-	 * for the suggest endpoint. Conflating the two would leave one endpoint
-	 * accepting nonces minted for the other; this test fails if a future change
-	 * collapses them.
-	 */
-	public function test_init_localises_two_distinct_nonces() {
+	public function test_init_localises_rest_url_without_nonce() {
 		wpss_init();
 
 		$options = $this->get_localised_wpss_options();
 
-		$this->assertArrayHasKey( 'nonce', $options, 'Expected a wpss-post-url nonce on wpss_options.nonce.' );
-		$this->assertArrayHasKey( 'ajaxurl', $options, 'Expected wpss_options.ajaxurl to be localised.' );
-
-		$ajax_args = array();
-		wp_parse_str( (string) wp_parse_url( $options['ajaxurl'], PHP_URL_QUERY ), $ajax_args );
-
-		$post_url_nonce = $options['nonce'];
-		$suggest_nonce  = isset( $ajax_args['_wpnonce'] ) ? $ajax_args['_wpnonce'] : '';
-
-		$this->assertNotEmpty( $suggest_nonce, 'Expected a wp-search-suggest nonce inside wpss_options.ajaxurl.' );
-		$this->assertNotSame( $post_url_nonce, $suggest_nonce, 'The two endpoints must use distinct nonces.' );
-		$this->assertNotFalse( wp_verify_nonce( $post_url_nonce, 'wpss-post-url' ), 'wpss_options.nonce must verify against wpss-post-url.' );
-		$this->assertNotFalse( wp_verify_nonce( $suggest_nonce, 'wp-search-suggest' ), 'wpss_options.ajaxurl nonce must verify against wp-search-suggest.' );
+		$this->assertSame( array( 'url', 'label' ), array_keys( $options ) );
+		$this->assertSame( rest_url( 'wp-search-suggest/v1/suggestions' ), $options['url'] );
 	}
 
 	/**
@@ -120,68 +89,6 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 
 		$this->assertTrue( wp_script_is( 'wp-search-suggest', 'enqueued' ) );
 		$this->assertTrue( wp_style_is( 'wp-search-suggest', 'enqueued' ) );
-	}
-
-	/**
-	 * `wpss_get_post_id_from_title` resolves a published post by title.
-	 */
-	public function test_get_post_id_from_title_resolves_published_post() {
-		$post_id = self::factory()->post->create(
-			array(
-				'post_title'  => 'Resolvable Title ' . wp_generate_uuid4(),
-				'post_status' => 'publish',
-			)
-		);
-
-		$resolved = wpss_get_post_id_from_title( get_post( $post_id )->post_title );
-
-		$this->assertSame( $post_id, $resolved );
-	}
-
-	/**
-	 * `wpss_get_post_id_from_title` returns 0 when no published post matches.
-	 */
-	public function test_get_post_id_from_title_returns_zero_for_missing() {
-		$this->assertSame( 0, wpss_get_post_id_from_title( 'Definitely Not A Title ' . wp_generate_uuid4() ) );
-	}
-
-	/**
-	 * `wpss_get_post_id_from_title` ignores draft / non-public posts —
-	 * the SQL filters on post_status = 'publish'.
-	 */
-	public function test_get_post_id_from_title_ignores_drafts() {
-		$title = 'Draft Title ' . wp_generate_uuid4();
-		self::factory()->post->create(
-			array(
-				'post_title'  => $title,
-				'post_status' => 'draft',
-			)
-		);
-
-		$this->assertSame( 0, wpss_get_post_id_from_title( $title ) );
-	}
-
-	/**
-	 * `wpss_get_post_id_from_title` caches its result so a second call for the
-	 * same title doesn't hit the database.
-	 */
-	public function test_get_post_id_from_title_caches_result() {
-		$title   = 'Cached Title ' . wp_generate_uuid4();
-		$post_id = self::factory()->post->create(
-			array(
-				'post_title'  => $title,
-				'post_status' => 'publish',
-			)
-		);
-
-		// First call populates the cache.
-		wpss_get_post_id_from_title( $title );
-
-		$this->assertSame(
-			(string) $post_id,
-			(string) wp_cache_get( 'wpss_post_title' . $title, 'post' ),
-			'Expected the post ID to be cached under wpss_post_title<title>.'
-		);
 	}
 
 	/**
