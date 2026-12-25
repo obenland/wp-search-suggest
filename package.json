@@ -32,6 +32,9 @@
 		"destroy:tests": "wp-env destroy --config .wp-env.tests.json",
 		"test": "npm run test-php",
 		"test-php": "wp-env run cli --config .wp-env.tests.json --env-cwd=/var/www/html/wp-content/plugins/wp-search-suggest composer test",
-		"test-php-multisite": "wp-env run cli --config .wp-env.tests.json --env-cwd=/var/www/html/wp-content/plugins/wp-search-suggest composer test-multisite"
+		"test-php-multisite": "wp-env run cli --config .wp-env.tests.json --env-cwd=/var/www/html/wp-content/plugins/wp-search-suggest composer test-multisite",
+		"test-php-coverage": "wp-env run cli --config .wp-env.tests.json --env-cwd=/var/www/html/wp-content/plugins/wp-search-suggest composer test-coverage",
+		"test-e2e": "wp-scripts test-playwright",
+		"test-js-coverage": "node tests/e2e/js-coverage.js"
 	}
 }

@@ -4,7 +4,8 @@
 	"port": 8889,
 	"testsEnvironment": false,
 	"mappings": {
-		"wp-content/plugins/wp-search-suggest": "."
+		"wp-content/plugins/wp-search-suggest": ".",
+		"wp-content/plugins/polylang": "https://downloads.wordpress.org/plugin/polylang.3.9.3.zip"
 	},
 	"config": {
 		"WP_DEBUG": true,

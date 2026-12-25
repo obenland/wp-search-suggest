@@ -31,6 +31,14 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Both assets are registered before the default priority of `init`, so a site
+	 * can deregister them there.
+	 */
+	public function test_assets_are_registered_early_enough_to_deregister_them_on_init(): void {
+		$this->assertSame( 9, has_action( 'init', 'wpss_init' ) );
+	}
+
+	/**
 	 * Only logged-in users get a nonce. The page of a logged-out visitor can be
 	 * served from a cache, so its settings hold nothing that expires.
 	 */

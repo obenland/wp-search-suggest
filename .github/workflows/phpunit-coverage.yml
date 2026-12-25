@@ -1,0 +1,53 @@
+name: PHPUnit Coverage
+
+on:
+    pull_request:
+        types: [opened, synchronize, reopened]
+        paths-ignore:
+            - '.wordpress-org/**'
+            - '.gitignore'
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+    cancel-in-progress: true
+
+permissions:
+    contents: read
+
+jobs:
+    php-coverage:
+        name: 'PHP Coverage Analysis'
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        env:
+            WP_ENV_PHP_VERSION: '8.3'
+            WP_ENV_CORE: 'https://wordpress.org/wordpress-latest.zip'
+
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Setup Node.js (.nvmrc)
+              uses: actions/setup-node@v7
+              with:
+                  node-version-file: '.nvmrc'
+                  cache: npm
+
+            - name: Cache Composer dependencies
+              uses: actions/cache@v6
+              id: composer-cache
+              with:
+                  path: vendor
+                  key: composer-coverage-${{ hashFiles('composer.lock') }}
+
+            - name: Install PHP dependencies
+              if: steps.composer-cache.outputs.cache-hit != 'true'
+              run: composer install --prefer-dist --no-progress
+
+            - name: npm install
+              run: npm ci
+
+            - name: Install WordPress with Xdebug enabled
+              run: npm run start:tests -- --xdebug=coverage
+
+            - name: Run PHPUnit and require 100% coverage
+              run: npm run test-php-coverage
