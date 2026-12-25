@@ -31,23 +31,29 @@ class Test_WP_Search_Suggest extends WP_UnitTestCase {
 	}
 
 	/**
-	 * The script's settings hold nothing that expires, since the page can be
-	 * served from a cache.
+	 * Only logged-in users get a nonce. The page of a logged-out visitor can be
+	 * served from a cache, so its settings hold nothing that expires.
 	 */
-	public function test_localised_options_contain_no_nonce() {
+	public function test_localised_options_contain_nonce_only_for_logged_in_users() {
+		$expected = array(
+			'url'   => rest_url( 'wp-search-suggest/v1/suggestions' ),
+			'label' => 'Search suggestions',
+			'found' => 'Suggestions available: %s. Use the up and down arrow keys to choose.',
+			'none'  => 'No suggestions found.',
+		);
+
 		wp_deregister_script( 'wp-search-suggest' );
 		wpss_init();
 		wpss_localize_script();
+		$this->assertSame( $expected, $this->get_localised_wpss_options() );
 
-		$this->assertSame(
-			array(
-				'url'   => rest_url( 'wp-search-suggest/v1/suggestions' ),
-				'label' => 'Search suggestions',
-				'found' => 'Suggestions available: %s. Use the up and down arrow keys to choose.',
-				'none'  => 'No suggestions found.',
-			),
-			$this->get_localised_wpss_options()
-		);
+		wp_set_current_user( self::factory()->user->create() );
+		$expected['nonce'] = wp_create_nonce( 'wp_rest' );
+
+		wp_deregister_script( 'wp-search-suggest' );
+		wpss_init();
+		wpss_localize_script();
+		$this->assertSame( $expected, $this->get_localised_wpss_options() );
 	}
 
 	/**

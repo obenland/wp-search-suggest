@@ -69,7 +69,6 @@ The suggestions come from the WordPress REST API, at `/wp-json/wp-search-suggest
 * Fixed posts with the same title all leading to one of them.
 * Fixed long titles running off the screen, and suggestions being misaligned in right-to-left languages.
 * Suggestions now work with screen readers. The Tab key moves on to the next field instead of opening the highlighted suggestion.
-* Everyone now gets the suggestions a logged-out visitor would. If your site adds members-only content through the filters, it’s no longer suggested.
 * No longer loads jQuery. If your theme relied on this plugin to load it, enqueue it in your theme.
 * Requires WordPress 4.7 or newer.
 

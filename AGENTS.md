@@ -42,7 +42,7 @@ CI matrix: PHP 7.4 + 8.4 against WP latest, both single-site and multisite, on e
 3. The frontend JS (`js/wpss-search-suggest.dev.js`) turns every search field into an ARIA combobox and requests `wp-search-suggest/v1/suggestions?search=…` once typing pauses.
 4. On selection, the JS goes to the suggestion's `url`; a suggestion without one is submitted as a search. When a request fails, the list stays closed and the search form works as usual.
 
-**One REST route.** `wpss_get_suggestions()` runs `WP_Query` against the typed string and returns a list of suggestions, each with an HTML `title` and a `url`. The request carries no nonce, so WordPress treats everyone as logged out. It's a route of its own instead of core's `/wp/v2/search` because `wpss_search_query_args` and `wpss_search_results` (public extension points, see `README.md`) work on a `WP_Query` and a plain list of titles. Titles are matched back to the found posts after the second filter.
+**One REST route.** `wpss_get_suggestions()` runs `WP_Query` against the typed string and returns a list of suggestions, each with an HTML `title` and a `url`. Only logged-in users get a `wp_rest` nonce, which makes the request theirs, so filters can add members-only posts. If WordPress rejects it (403), the JS drops it and repeats the request once as a logged-out visitor. It's a route of its own instead of core's `/wp/v2/search` because `wpss_search_query_args` and `wpss_search_results` (public extension points, see `README.md`) work on a `WP_Query` and a plain list of titles. Titles are matched back to the found posts after the second filter.
 
 **Public surface.** Besides the two filters, themes rely on the `wp-search-suggest` script and style handles and on the `ac_results`, `ac_over` and `ac_match` classes.
 
@@ -61,4 +61,4 @@ CI matrix: PHP 7.4 + 8.4 against WP latest, both single-site and multisite, on e
 - Keep changes minimal and within the existing single-file style — do not introduce classes or autoloading without a reason.
 - The `Version:` header is the source of truth for both plugin version and registered asset version; keep it in sync with `Stable tag:` in `readme.txt`.
 - When editing JS/CSS, update both the `.dev` and the production (minified) variant. The minified script is the output of `npx terser js/wpss-search-suggest.dev.js -c -m --ecma 2020`.
-- Pages can be served from a cache for longer than a nonce lives, so `wpss_options` must not contain a nonce or anything else that expires.
+- Pages for logged-out visitors can be served from a cache for longer than a nonce lives, so their `wpss_options` must not contain a nonce or anything else that expires.

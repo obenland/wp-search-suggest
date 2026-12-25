@@ -48,17 +48,20 @@ function wpss_localize_script() {
 		$url = add_query_arg( 'lang', $lang, $url );
 	}
 
-	wp_localize_script(
-		'wp-search-suggest',
-		'wpss_options',
-		array(
-			'url'   => $url,
-			'label' => __( 'Search suggestions', 'wp-search-suggest' ),
-			/* translators: %s: Number of suggestions. */
-			'found' => __( 'Suggestions available: %s. Use the up and down arrow keys to choose.', 'wp-search-suggest' ),
-			'none'  => __( 'No suggestions found.', 'wp-search-suggest' ),
-		)
+	$options = array(
+		'url'   => $url,
+		'label' => __( 'Search suggestions', 'wp-search-suggest' ),
+		/* translators: %s: Number of suggestions. */
+		'found' => __( 'Suggestions available: %s. Use the up and down arrow keys to choose.', 'wp-search-suggest' ),
+		'none'  => __( 'No suggestions found.', 'wp-search-suggest' ),
 	);
+
+	// Pages for logged-out visitors can outlive a nonce in a cache, so they go without.
+	if ( is_user_logged_in() ) {
+		$options['nonce'] = wp_create_nonce( 'wp_rest' );
+	}
+
+	wp_localize_script( 'wp-search-suggest', 'wpss_options', $options );
 }
 add_action( 'wp', 'wpss_localize_script' );
 

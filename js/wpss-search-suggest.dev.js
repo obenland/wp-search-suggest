@@ -8,6 +8,9 @@
 	/** Milliseconds without typing before a request goes out. */
 	const DELAY = 200;
 
+	/** Request headers. The nonce, only there for logged-in users, makes the request theirs. */
+	const headers = wpss_options.nonce ? { 'X-WP-Nonce': wpss_options.nonce } : {};
+
 	/** Announces the number of suggestions to screen readers. */
 	const status = document.createElement( 'div' );
 
@@ -158,7 +161,13 @@
 			url.searchParams.set( 'search', term );
 
 			try {
-				const response = await fetch( url, { signal } );
+				let response = await fetch( url, { signal, headers } );
+
+				// An expired nonce, or one from someone else’s cached page. Public suggestions don’t need one.
+				if ( response.status === 403 && headers[ 'X-WP-Nonce' ] ) {
+					delete headers[ 'X-WP-Nonce' ];
+					response = await fetch( url, { signal, headers } );
+				}
 
 				if ( ! response.ok ) {
 					throw new Error( response.statusText );
