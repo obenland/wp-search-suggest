@@ -20,7 +20,8 @@ npm run start:tests
 npm run test-php
 npm run test-php-multisite
 
-# Both PHPUnit runs, failing below 100% line coverage. Needs Xdebug:
+# Both PHPUnit runs, failing below 100% line coverage, also of lines that run while WordPress
+# loads the plugin. Needs Xdebug:
 # npm run start:tests -- --xdebug=coverage
 npm run test-php-coverage
 
