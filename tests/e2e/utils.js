@@ -12,30 +12,78 @@ const {
 	expect,
 } = require( '@wordpress/e2e-test-utils-playwright' );
 
-/** Content of a page with a Search block. */
+/** Milliseconds without typing after which the plugin searches. */
+const TYPING_PAUSE = 200;
+
+/** Titles of the posts that all tests share, in the order in which they are suggested. */
+const POSTS = {
+	crossing: 'Zebra crossing',
+	finch: 'Zebra finch',
+	wild: 'Zebras in the wild',
+	secrets: 'Zebra secrets', // Private.
+	giraffe: 'Giraffe house',
+	plain: 'Zyx crossing',
+	markup: 'Zyx &amp; the <em>stripes</em>',
+	twin: 'Panda twins',
+	otherTwin: 'Panda twins',
+	question: 'What? (Really) what? (Yes)',
+	chinese: '斑馬線',
+	otherChinese: '斑馬魚',
+	long: 'Llama ' + 'and another llama '.repeat( 12 ).trim(),
+};
+
+/** Search block that all of these pages use. */
 const SEARCH_BLOCK = '<!-- wp:search {"label":"Find animals"} /-->';
+
+/** Content of the pages that all tests share. */
+const PAGES = {
+	search: SEARCH_BLOCK,
+	twoFields:
+		SEARCH_BLOCK + SEARCH_BLOCK.replace( 'Find animals', 'Find more' ),
+	rightToLeft: `<!-- wp:html --><div dir="rtl"><!-- /wp:html -->${ SEARCH_BLOCK }<!-- wp:html --></div><!-- /wp:html -->`,
+	scrolling: `<!-- wp:html --><div data-testid="scroller" style="height:200px;overflow:auto"><!-- /wp:html -->${ SEARCH_BLOCK }<!-- wp:html --><div style="height:900px"></div></div><!-- /wp:html -->`,
+};
 
 /** Browser state of a visitor who isn't logged in. */
 const LOGGED_OUT = { cookies: [], origins: [] };
 
+let container;
+
 /**
- * Runs WP-CLI on the test site.
+ * Runs PHP on the test site as its admin.
  *
- * @param {string[]} args Command and its arguments.
+ * Talks to the container directly, which takes half as long as `wp-env run`.
+ *
+ * @param {string} code PHP code.
+ * @return {string} What the code prints.
  */
-function wp( ...args ) {
-	execFileSync( 'wp-env', [ 'run', 'cli', 'wp', ...args ], {
-		stdio: 'pipe',
-	} );
+function php( code ) {
+	const options = { encoding: 'utf8', stdio: 'pipe' };
+	container ??= execFileSync(
+		'wp-env',
+		[ 'run', 'cli', 'hostname' ],
+		options
+	).trim();
+
+	return execFileSync(
+		'docker',
+		[ 'exec', container, 'wp', 'eval', code, '--user=admin' ],
+		options
+	);
 }
 
 /**
- * Runs PHP on the test site.
+ * Types text into a search field and skips the pause after which the plugin searches.
  *
- * @param {string} code PHP code.
+ * @param {import('@playwright/test').Locator} field Search field.
+ * @param {string}                             text  Text.
  */
-function php( code ) {
-	wp( 'eval', code.replace( /\s+/g, ' ' ) );
+async function type( field, text ) {
+	const { clock } = field.page();
+
+	await clock.install();
+	await field.pressSequentially( text );
+	await clock.fastForward( TYPING_PAUSE );
 }
 
 /**
@@ -62,20 +110,42 @@ const test = base.extend( {
 	// Whether the site uses the readable script instead of the minified one.
 	scriptDebug: [ false, { option: true, scope: 'worker' } ],
 
+	// Picks the script and publishes the posts and pages. Provides their addresses.
 	site: [
 		async ( { scriptDebug }, provide, { project } ) => {
-			wp(
-				'config',
-				'set',
-				'SCRIPT_DEBUG',
-				String( scriptDebug ),
-				'--raw'
+			const { ids, ...site } = JSON.parse(
+				php( `
+					WP_CLI::runcommand( 'config set SCRIPT_DEBUG ${ scriptDebug } --raw', array( 'launch' => false, 'return' => true ) );
+
+					$site = array();
+					$date = strtotime( '2020-01-28' );
+					foreach ( json_decode( '${ JSON.stringify( POSTS ) }' ) as $key => $title ) {
+						$site['ids'][]         = wp_insert_post( array(
+							'post_title'  => $title,
+							'post_status' => 'secrets' === $key ? 'private' : 'publish',
+							'post_date'   => gmdate( 'Y-m-d H:i:s', $date ),
+						) );
+						$site['posts'][ $key ] = get_permalink( end( $site['ids'] ) );
+						$date                 -= DAY_IN_SECONDS;
+					}
+					foreach ( json_decode( '${ JSON.stringify( PAGES ) }' ) as $key => $content ) {
+						$site['ids'][]         = wp_insert_post( array(
+							'post_title'   => 'Look it up',
+							'post_content' => $content,
+							'post_status'  => 'publish',
+							'post_type'    => 'page',
+						) );
+						$site['pages'][ $key ] = get_permalink( end( $site['ids'] ) );
+					}
+					echo wp_json_encode( $site );
+				` )
 			);
 
-			// PHP can keep using the previous wp-config.php for a few seconds.
+			// PHP can keep using the previous wp-config.php for two seconds.
 			await expect
-				.poll( async () =>
-					( await fetch( project.use.baseURL ) ).text()
+				.poll(
+					async () => ( await fetch( project.use.baseURL ) ).text(),
+					{ intervals: [ 100 ] }
 				)
 				.toContain(
 					scriptDebug
@@ -83,8 +153,13 @@ const test = base.extend( {
 						: '/js/wpss-search-suggest.js?'
 				);
 
-			await provide();
-			wp( 'config', 'set', 'SCRIPT_DEBUG', 'true', '--raw' );
+			await provide( site );
+			php( `
+				WP_CLI::runcommand( 'config set SCRIPT_DEBUG true --raw', array( 'launch' => false, 'return' => true ) );
+				foreach ( array( ${ ids } ) as $id ) {
+					wp_delete_post( $id, true );
+				}
+			` );
 		},
 		{ scope: 'worker', auto: true },
 	],
@@ -131,56 +206,6 @@ const test = base.extend( {
 		);
 	},
 
-	// Publishes a post or page and deletes it after the test.
-	publish: async ( { requestUtils }, provide ) => {
-		const paths = [];
-
-		await provide( async ( type, data ) => {
-			const post = await requestUtils.rest( {
-				method: 'POST',
-				path: `/wp/v2/${ type }`,
-				data: { status: 'publish', ...data },
-			} );
-			paths.push( `/wp/v2/${ type }/${ post.id }` );
-			return post;
-		} );
-
-		for ( const path of paths ) {
-			await requestUtils.rest( {
-				method: 'DELETE',
-				path,
-				params: { force: true },
-			} );
-		}
-	},
-
-	// Publishes posts with the given titles, which are suggested in that order.
-	publishPosts: async ( { publish }, provide ) => {
-		await provide( async ( ...titles ) => {
-			const posts = [];
-			for ( const [ i, title ] of titles.entries() ) {
-				posts.push(
-					await publish( 'posts', {
-						title,
-						date: `2020-01-${ 28 - i }T12:00:00`,
-					} )
-				);
-			}
-			return posts;
-		} );
-	},
-
-	// Opens a new page with the given content.
-	openPage: async ( { page, publish }, provide ) => {
-		await provide( async ( content = SEARCH_BLOCK ) => {
-			const { link } = await publish( 'pages', {
-				title: 'Look it up',
-				content,
-			} );
-			await page.goto( link );
-		} );
-	},
-
 	// Activates a plugin and deactivates it after the test.
 	activatePlugin: async ( { requestUtils }, provide ) => {
 		const slugs = [];
@@ -202,6 +227,7 @@ module.exports = {
 	SEARCH_BLOCK,
 	LOGGED_OUT,
 	php,
+	type,
 	getField,
 	getList,
 };

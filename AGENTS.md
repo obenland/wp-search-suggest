@@ -66,7 +66,7 @@ Actions in `.github/workflows/` are pinned to a full commit, with the version in
 
 Playwright runs every test with each of the two scripts, by switching `SCRIPT_DEBUG` on the development site. A minified script that is out of date fails wherever a test covers the change. A minified stylesheet that is out of date only fails where its colors are.
 
-**Tests.** `test-rest-suggestions.php` covers the REST route and both filters; `test-wp-search-suggest.php` covers registering, localizing and enqueueing the assets. `tests/e2e/` goes through every feature in the browser; add a test there with every new one. Nothing is mocked: `tests/e2e/plugins/` holds small plugins that use the plugin the way a site would, and the multilingual tests use a pinned version of Polylang that both wp-env files install. WPML isn’t covered, because it can’t be downloaded without a license.
+**Tests.** `test-rest-suggestions.php` covers the REST route and both filters; `test-wp-search-suggest.php` covers registering, localizing and enqueueing the assets. `tests/e2e/` goes through every feature in the browser; add a test there with every new one. The browser tests share the posts and pages in `tests/e2e/utils.js`, and their `type()` moves the browser’s clock past the pause in typing. The test of clicking through to a post waits for the real pause. Nothing is mocked: `tests/e2e/plugins/` holds small plugins that use the plugin the way a site would, and the multilingual tests use a pinned version of Polylang that both wp-env files install. WPML isn’t covered, because it can’t be downloaded without a license.
 
 ## Release
 
