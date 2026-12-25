@@ -1,21 +1,23 @@
 # WP Search Suggest
 Contributors: obenland
-Tags: search, AJAX, jQuery
+Tags: search, autocomplete, suggestions
 Donate link: https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=TLX9TH5XRURBA
-Requires at least: 3.3
+Requires at least: 4.7
 Tested up to: 7.2
-Stable tag: 8
+Stable tag: 9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Provides title suggestions while typing a search query, using the built-in jQuery suggest script.
+Suggests matching posts and pages while visitors type in a search field, and takes them straight to the one they pick.
 
 ## Description
 
-This plugin lets you provide the user with search suggestions based on the information entered in the search field.
+This plugin suggests matching posts and pages as soon as a visitor has typed two characters in a search field. Picking a suggestion opens it right away, without a stop at the search results.
 
-It adds an AJAX call to the search form, returning matches for the current search query from the database.
-There is no change of template files necessary as this plugin hooks in the existing WordPress API to unfold its magic.
+* Works with every search field on the page, including the Search block. There’s no need to change template files.
+* Works on cached pages and for logged-out visitors.
+* Works with a keyboard and with screen readers.
+* Needs no JavaScript library, and doesn’t load one.
 
 ### Translations
 I will be more than happy to update the plugin with new locales, as soon as I receive them!
@@ -38,6 +40,9 @@ Currently available in:
 ### The plugin doesn't work with my theme. What's wrong?
 Make sure your theme's search input field has an `id="s"` and/or `name="s"` as in TwentyTen and TwentyEleven. It'll work fine then.
 
+### Why don’t I see any suggestions?
+The suggestions come from the WordPress REST API, at `/wp-json/wp-search-suggest/v1/suggestions`. If a security plugin or your host blocks the REST API for logged-out visitors, allow that address. Searching keeps working either way.
+
 
 ## Screenshots
 
@@ -52,9 +57,20 @@ Make sure your theme's search input field has an `id="s"` and/or `name="s"` as i
 
 **wpss_search_results** (*array*)
 > An array with the result strings as values. An array with the default results and the WP_Query object are passed to the filter.
+> Titles can be removed and reordered. Text that isn’t the title of a found post can be added too: picking it starts a search for that text.
 
 
 ## Changelog
+
+### 9
+* Fixed suggestions not showing up on pages that were served from a cache for a longer time.
+* Fixed picking a suggestion leading to a “Page not found” error when a menu item had the same title, or to a post that had since been deleted.
+* Fixed titles with an ampersand or formatting starting a search instead of opening the post.
+* Fixed posts with the same title all leading to one of them.
+* Fixed long titles running off the screen, and suggestions being misaligned in right-to-left languages.
+* Suggestions now work with screen readers. The Tab key moves on to the next field instead of opening the highlighted suggestion.
+* No longer loads jQuery. If your theme relied on this plugin to load it, enqueue it in your theme.
+* Requires WordPress 4.7 or newer.
 
 ### 8
 * Fixed a bug where search requests from logged-out users would not return results. See https://wordpress.org/support/topic/only-works-when-logged-in-18/

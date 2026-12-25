@@ -1,23 +1,26 @@
 .ac_results {
 	background-color: #fff;
 	border: 1px solid #808080;
+	box-sizing: border-box;
 	display: none;
 	list-style: none;
 	margin: 0;
 	padding: 0;
 	position: absolute;
+	width: max-content;
 	z-index: 100001;
 	}
 	.ac_results li {
 		color: #101010;
 		padding: 2px 5px;
-		text-align: left;
-		white-space: nowrap;
+		text-align: start;
 		}
 
 .ac_over {
 	background-color: #CCCCCC;
 	cursor: pointer;
+	outline: 1px solid #595959;
+	outline-offset: -1px;
 }
 
 .ac_match {
